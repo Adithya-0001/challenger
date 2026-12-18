@@ -1,0 +1,745 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stride — Personal Challenge Tracker</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+
+<body>
+  <!-- Non-blocking Session Restore Overlay (hidden by default so UI never freezes) -->
+  <div id="authLoadingOverlay" class="auth-loading-overlay" hidden>
+    <div class="auth-loading-card card">
+      <div class="spinner" aria-hidden="true"></div>
+      <p id="authLoadingText" class="auth-loading-text">Connecting to Stride Cloud...</p>
+    </div>
+  </div>
+
+  <!-- Authentication View (Login / Register / Forgot Password / Password Recovery) -->
+  <div id="authView" class="auth-screen">
+    <div class="auth-topbar">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+            stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">Stride</span>
+          <span class="brand-tag">Cloud Challenge Tracker</span>
+        </span>
+      </div>
+      <button id="themeToggleAuth" class="icon-btn" type="button" aria-label="Toggle theme" title="Toggle Light/Dark mode">
+        <span class="theme-icon-sun" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </span>
+        <span class="theme-icon-moon" aria-hidden="true">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+          </svg>
+        </span>
+      </button>
+    </div>
+
+    <div class="auth-container">
+      <noscript>
+        <div class="auth-alert auth-alert-error">
+          <strong>JavaScript Required:</strong> Please enable JavaScript in your browser to use Stride Cloud.
+        </div>
+      </noscript>
+
+      <div id="authConnectionBar" class="cloud-connection-bar is-connecting" role="status" aria-live="polite">
+        <div class="cloud-connection-info">
+          <span class="cloud-connection-dot" aria-hidden="true"></span>
+          <div class="cloud-connection-text">
+            <span id="authConnectionLabel" class="cloud-connection-label">Connecting to Stride Cloud</span>
+            <span id="authConnectionDetail" class="cloud-connection-detail" hidden></span>
+          </div>
+        </div>
+        <button id="authRetryConnectionBtn" class="btn btn-secondary btn-sm" type="button" hidden>
+          Retry Connection
+        </button>
+      </div>
+
+      <div id="authConfigBanner" class="auth-alert auth-alert-warning" hidden>
+        <strong>Supabase Not Configured:</strong> Add your Supabase Project URL and public publishable (anon) key in
+        <code>config.js</code> (or via <code>window.__STRIDE_CONFIG__</code>) to enable cloud authentication and sync.
+      </div>
+
+      <div id="authStatusBanner" class="auth-alert" hidden></div>
+
+      <div class="card auth-card">
+        <!-- Login Panel -->
+        <section id="loginPanel" class="auth-panel">
+          <div class="auth-header">
+            <h2 class="auth-title">Welcome back</h2>
+            <p class="auth-subtitle">Sign in to sync your challenges and daily reflections across devices.</p>
+          </div>
+
+          <form id="loginForm" class="modal-form" novalidate>
+            <div class="form-group">
+              <label for="loginEmailInput" class="form-label">Email Address <span class="required">*</span></label>
+              <input type="email" id="loginEmailInput" class="form-input" autocomplete="email"
+                placeholder="you@example.com" required />
+              <span id="loginEmailError" class="field-error" role="alert"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="loginPasswordInput" class="form-label">Password <span class="required">*</span></label>
+              <div class="password-input-wrap">
+                <input type="password" id="loginPasswordInput" class="form-input password-input" autocomplete="current-password"
+                  placeholder="Enter your password" required />
+                <button type="button" class="password-toggle-btn" data-toggle-password="loginPasswordInput"
+                  aria-label="Show password" aria-pressed="false" title="Show password">
+                  <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <svg class="eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                  </svg>
+                </button>
+              </div>
+              <span id="loginPasswordError" class="field-error" role="alert"></span>
+            </div>
+
+            <div class="auth-options-row">
+              <label class="checkbox-label">
+                <input type="checkbox" id="rememberSessionCheckbox" checked />
+                <span>Remember me</span>
+              </label>
+              <button id="goForgotPasswordBtn" type="button" class="upload-link">Forgot password?</button>
+            </div>
+
+            <button id="loginSubmitBtn" type="submit" class="btn btn-primary btn-full">Login</button>
+          </form>
+
+          <p class="auth-switch-text">
+            Don't have an account?
+            <button id="goRegisterBtn" type="button" class="upload-link">Create Account</button>
+          </p>
+        </section>
+
+        <!-- Registration Panel -->
+        <section id="registerPanel" class="auth-panel" hidden>
+          <div class="auth-header">
+            <h2 class="auth-title">Create your account</h2>
+            <p class="auth-subtitle">Start tracking challenges securely from any device.</p>
+          </div>
+
+          <form id="registerForm" class="modal-form" novalidate>
+            <div class="form-group">
+              <label for="registerNameInput" class="form-label">Full Name <span class="required">*</span></label>
+              <input type="text" id="registerNameInput" class="form-input" autocomplete="name"
+                placeholder="e.g., Alex Morgan" maxlength="80" required />
+              <span id="registerNameError" class="field-error" role="alert"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="registerEmailInput" class="form-label">Email Address <span class="required">*</span></label>
+              <input type="email" id="registerEmailInput" class="form-input" autocomplete="email"
+                placeholder="you@example.com" required />
+              <span id="registerEmailError" class="field-error" role="alert"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="registerPasswordInput" class="form-label">Password <span class="required">*</span></label>
+              <div class="password-input-wrap">
+                <input type="password" id="registerPasswordInput" class="form-input password-input" autocomplete="new-password"
+                  placeholder="At least 6 characters" minlength="6" required />
+                <button type="button" class="password-toggle-btn" data-toggle-password="registerPasswordInput"
+                  aria-label="Show password" aria-pressed="false" title="Show password">
+                  <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <svg class="eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                  </svg>
+                </button>
+              </div>
+              <span id="registerPasswordError" class="field-error" role="alert"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="registerConfirmInput" class="form-label">Confirm Password <span class="required">*</span></label>
+              <div class="password-input-wrap">
+                <input type="password" id="registerConfirmInput" class="form-input password-input" autocomplete="new-password"
+                  placeholder="Re-enter your password" minlength="6" required />
+                <button type="button" class="password-toggle-btn" data-toggle-password="registerConfirmInput"
+                  aria-label="Show password" aria-pressed="false" title="Show password">
+                  <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <svg class="eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                  </svg>
+                </button>
+              </div>
+              <span id="registerConfirmError" class="field-error" role="alert"></span>
+            </div>
+
+            <button id="registerSubmitBtn" type="submit" class="btn btn-primary btn-full">Create Account</button>
+          </form>
+
+          <p class="auth-switch-text">
+            Already have an account?
+            <button id="goLoginFromRegisterBtn" type="button" class="upload-link">Login</button>
+          </p>
+        </section>
+
+        <!-- Forgot Password Panel -->
+        <section id="forgotPanel" class="auth-panel" hidden>
+          <div class="auth-header">
+            <h2 class="auth-title">Reset your password</h2>
+            <p class="auth-subtitle">Enter your email address and we'll send you a password reset link.</p>
+          </div>
+
+          <form id="forgotForm" class="modal-form" novalidate>
+            <div class="form-group">
+              <label for="forgotEmailInput" class="form-label">Email Address <span class="required">*</span></label>
+              <input type="email" id="forgotEmailInput" class="form-input" autocomplete="email"
+                placeholder="you@example.com" required />
+              <span id="forgotEmailError" class="field-error" role="alert"></span>
+            </div>
+
+            <button id="forgotSubmitBtn" type="submit" class="btn btn-primary btn-full">Send Reset Link</button>
+          </form>
+
+          <p class="auth-switch-text">
+            Remembered your password?
+            <button id="goLoginFromForgotBtn" type="button" class="upload-link">Back to Login</button>
+          </p>
+        </section>
+
+        <!-- Password Recovery (Set New Password) Panel -->
+        <section id="recoveryPanel" class="auth-panel" hidden>
+          <div class="auth-header">
+            <h2 class="auth-title">Set a new password</h2>
+            <p class="auth-subtitle">Choose a strong new password for your Stride account.</p>
+          </div>
+
+          <form id="recoveryForm" class="modal-form" novalidate>
+            <div class="form-group">
+              <label for="recoveryPasswordInput" class="form-label">New Password <span class="required">*</span></label>
+              <div class="password-input-wrap">
+                <input type="password" id="recoveryPasswordInput" class="form-input password-input" autocomplete="new-password"
+                  placeholder="At least 6 characters" minlength="6" required />
+                <button type="button" class="password-toggle-btn" data-toggle-password="recoveryPasswordInput"
+                  aria-label="Show password" aria-pressed="false" title="Show password">
+                  <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <svg class="eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                  </svg>
+                </button>
+              </div>
+              <span id="recoveryPasswordError" class="field-error" role="alert"></span>
+            </div>
+
+            <div class="form-group">
+              <label for="recoveryConfirmInput" class="form-label">Confirm New Password <span class="required">*</span></label>
+              <div class="password-input-wrap">
+                <input type="password" id="recoveryConfirmInput" class="form-input password-input" autocomplete="new-password"
+                  placeholder="Re-enter your new password" minlength="6" required />
+                <button type="button" class="password-toggle-btn" data-toggle-password="recoveryConfirmInput"
+                  aria-label="Show password" aria-pressed="false" title="Show password">
+                  <svg class="eye-open" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+                    <circle cx="12" cy="12" r="3"></circle>
+                  </svg>
+                  <svg class="eye-closed" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                    stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
+                    <line x1="1" y1="1" x2="23" y2="23"></line>
+                  </svg>
+                </button>
+              </div>
+              <span id="recoveryConfirmError" class="field-error" role="alert"></span>
+            </div>
+
+            <button id="recoverySubmitBtn" type="submit" class="btn btn-primary btn-full">Update Password</button>
+          </form>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Authenticated Application Shell -->
+  <div id="appShell" class="app-shell" hidden>
+    <!-- Mobile Drawer Backdrop -->
+    <div id="sidebarBackdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside id="sidebar" class="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-header">
+        <a href="#dashboard" class="brand" data-nav="dashboard">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"
+              stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="20 6 9 17 4 12"></polyline>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">Challenger</span>
+            <span class="brand-tag">Challenge Tracker</span>
+          </span>
+        </a>
+        <button id="closeSidebarBtn" class="icon-btn mobile-only" aria-label="Close navigation menu">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <div class="sidebar-cta">
+        <button id="sidebarCreateBtn" class="btn btn-primary btn-full" type="button">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="12" y1="5" x2="12" y2="19"></line>
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+          </svg>
+          <span>Create Challenge</span>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" type="button" data-view="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="14" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+          </svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button class="nav-item" type="button" data-view="challenges">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z">
+            </path>
+          </svg>
+          <span>My Challenges</span>
+          <span id="navActiveBadge" class="nav-badge">0</span>
+        </button>
+
+        <button class="nav-item" type="button" data-view="analytics">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <span>Progress Analytics</span>
+        </button>
+
+        <button class="nav-item" type="button" data-view="completed">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+          </svg>
+          <span>Completed Challenges</span>
+          <span id="navCompletedBadge" class="nav-badge">0</span>
+        </button>
+
+        <button class="nav-item" type="button" data-view="settings">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path
+              d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z">
+            </path>
+          </svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="sidebar-streak-card">
+          <div class="streak-card-label">Current Global Streak</div>
+          <div class="streak-card-value">
+            <span class="streak-flame" aria-hidden="true">🔥</span>
+            <span id="sidebarStreakValue">0 days</span>
+          </div>
+        </div>
+
+        <div id="sidebarUserCard" class="user-profile-card">
+          <div id="sidebarUserAvatar" class="user-avatar" aria-hidden="true">U</div>
+          <div class="user-profile-info">
+            <div id="sidebarUserName" class="user-profile-name">User</div>
+            <div id="sidebarUserEmail" class="user-profile-email"></div>
+          </div>
+          <button id="sidebarLogoutBtn" class="icon-btn icon-btn-subtle icon-btn-danger" type="button"
+            title="Logout" aria-label="Logout">
+            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
+              <polyline points="16 17 21 12 16 7"></polyline>
+              <line x1="21" y1="12" x2="9" y2="12"></line>
+            </svg>
+          </button>
+        </div>
+
+        <button id="themeToggleSidebar" class="theme-toggle-btn" type="button" aria-label="Toggle light or dark theme">
+          <span class="theme-icon-sun" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="5"></circle>
+              <line x1="12" y1="1" x2="12" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="23"></line>
+              <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+              <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+              <line x1="1" y1="12" x2="3" y2="12"></line>
+              <line x1="21" y1="12" x2="23" y2="12"></line>
+              <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+              <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+            </svg>
+          </span>
+          <span class="theme-icon-moon" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+            </svg>
+          </span>
+          <span id="themeToggleLabel">Dark Mode</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button id="openSidebarBtn" class="icon-btn mobile-only" type="button" aria-label="Open navigation menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
+          <div>
+            <h1 id="pageTitle" class="page-title">Dashboard</h1>
+            <p id="pageSubtitle" class="page-subtitle">Stay consistent and track your daily momentum.</p>
+          </div>
+        </div>
+
+        <div class="topbar-actions">
+          <div id="syncStatusPill" class="sync-pill is-syncing" title="Cloud synchronization status" role="status" aria-live="polite">
+            <span class="sync-dot" aria-hidden="true"></span>
+            <span id="syncStatusText">Connecting to Stride Cloud</span>
+          </div>
+          <div id="todayDatePill" class="date-pill" title="Today's date"></div>
+          <button id="themeToggleTopbar" class="icon-btn" type="button" aria-label="Toggle theme"
+            title="Toggle Light/Dark mode">
+            <span class="theme-icon-sun" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="5"></circle>
+                <line x1="12" y1="1" x2="12" y2="3"></line>
+                <line x1="12" y1="21" x2="12" y2="23"></line>
+                <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+                <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+                <line x1="1" y1="12" x2="3" y2="12"></line>
+                <line x1="21" y1="12" x2="23" y2="12"></line>
+                <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+                <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+              </svg>
+            </span>
+            <span class="theme-icon-moon" aria-hidden="true">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+              </svg>
+            </span>
+          </button>
+          <button id="topbarCreateBtn" class="btn btn-primary" type="button">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+              stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"></line>
+              <line x1="5" y1="12" x2="19" y2="12"></line>
+            </svg>
+            <span>+ Create Challenge</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Non-blocking Cloud Connection Status Banner -->
+      <div id="appConnectionBanner" class="app-connection-wrap" hidden>
+        <div id="appConnectionBar" class="cloud-connection-bar is-connecting" role="status" aria-live="polite">
+          <div class="cloud-connection-info">
+            <span class="cloud-connection-dot" aria-hidden="true"></span>
+            <div class="cloud-connection-text">
+              <span id="appConnectionLabel" class="cloud-connection-label">Connecting to Stride Cloud</span>
+              <span id="appConnectionDetail" class="cloud-connection-detail" hidden></span>
+            </div>
+          </div>
+          <button id="appRetryConnectionBtn" class="btn btn-secondary btn-sm" type="button" hidden>
+            Retry Connection
+          </button>
+        </div>
+      </div>
+
+      <!-- Main Dynamic Content -->
+      <main id="mainContent" class="main-content">
+        <!-- Rendered dynamically by script.js -->
+      </main>
+    </div>
+  </div>
+
+  <!-- Create / Edit Challenge Modal -->
+  <div id="challengeModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="modalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalTitle" class="modal-title">Create New Challenge</h2>
+          <p class="modal-subtitle">Define your goal, timeline, and category.</p>
+        </div>
+        <button id="closeModalBtn" class="icon-btn" type="button" aria-label="Close modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="challengeForm" class="modal-form" novalidate>
+        <input type="hidden" id="challengeIdInput" />
+
+        <div class="form-group">
+          <label for="challengeNameInput" class="form-label">Challenge Name <span class="required">*</span></label>
+          <input type="text" id="challengeNameInput" class="form-input" placeholder="e.g., 30 Days of Coding"
+            maxlength="80" required />
+          <span id="nameError" class="field-error" role="alert"></span>
+        </div>
+
+        <div class="form-group">
+          <label for="challengeDescInput" class="form-label">Description</label>
+          <textarea id="challengeDescInput" class="form-textarea" rows="3" maxlength="400"
+            placeholder="What does daily success look like for this challenge?"></textarea>
+        </div>
+
+        <div class="form-row form-row-3">
+          <div class="form-group">
+            <label for="startDateInput" class="form-label">Start Date <span class="required">*</span></label>
+            <input type="date" id="startDateInput" class="form-input" required />
+            <span id="startDateError" class="field-error" role="alert"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="endDateInput" class="form-label">End Date <span class="required">*</span></label>
+            <input type="date" id="endDateInput" class="form-input" required />
+            <span id="endDateError" class="field-error" role="alert"></span>
+          </div>
+
+          <div class="form-group">
+            <label for="durationInput" class="form-label">Duration (Days)</label>
+            <input type="number" id="durationInput" class="form-input" min="1" max="1095" readonly />
+            <span class="field-hint">Auto-calculated</span>
+          </div>
+        </div>
+
+        <div class="form-row form-row-2">
+          <div class="form-group">
+            <label for="categoryInput" class="form-label">Category <span class="required">*</span></label>
+            <select id="categoryInput" class="form-select" required>
+              <option value="Fitness">Fitness</option>
+              <option value="Learning">Learning</option>
+              <option value="Productivity">Productivity</option>
+              <option value="Personal Growth">Personal Growth</option>
+              <option value="Mindfulness">Mindfulness</option>
+              <option value="Health">Health</option>
+              <option value="Finance">Finance</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="imageUrlInput" class="form-label">Cover Image URL <span
+                class="optional">(optional)</span></label>
+            <input type="url" id="imageUrlInput" class="form-input" placeholder="https://example.com/cover.jpg" />
+            <span id="imageError" class="field-error" role="alert"></span>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <div class="form-label-row">
+            <label class="form-label">Challenge Icon</label>
+            <label class="upload-link" for="imageFileInput">
+              Upload Image
+              <input type="file" id="imageFileInput" accept="image/*" hidden />
+            </label>
+          </div>
+          <div id="iconPicker" class="icon-picker" role="radiogroup" aria-label="Choose challenge icon"></div>
+          <div id="uploadedImagePreview" class="uploaded-image-preview" hidden>
+            <img id="uploadedImageTag" src="" alt="Challenge cover preview" />
+            <button id="removeImageBtn" type="button" class="btn btn-ghost btn-sm">Remove Image</button>
+          </div>
+        </div>
+
+        <span id="challengeFormError" class="field-error" role="alert"></span>
+
+        <div class="modal-footer">
+          <button id="cancelModalBtn" type="button" class="btn btn-secondary">Cancel</button>
+          <button id="saveChallengeBtn" type="submit" class="btn btn-primary">Create Challenge</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Daily Reflection Modal -->
+  <div id="reflectionModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="reflectionModalTitle"
+    hidden>
+    <div class="modal-card modal-card-lg">
+      <div class="modal-header">
+        <div>
+          <div id="reflectionMetaBadges" class="reflection-modal-badges"></div>
+          <h2 id="reflectionModalTitle" class="modal-title">Daily Reflection</h2>
+          <p id="reflectionModalSubtitle" class="modal-subtitle"></p>
+        </div>
+        <button id="closeReflectionBtn" class="icon-btn" type="button" aria-label="Close daily reflection modal">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <form id="reflectionForm" class="modal-form" novalidate>
+        <input type="hidden" id="reflectionChallengeIdInput" />
+        <input type="hidden" id="reflectionDayNumberInput" />
+        <input type="hidden" id="reflectionDateInput" />
+
+        <div class="form-group">
+          <label for="reflectionExperienceInput" class="form-label">How was your day?</label>
+          <textarea id="reflectionExperienceInput" class="form-textarea" rows="2" maxlength="1000"
+            placeholder="Describe your experience today..."></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="reflectionAccomplishmentsInput" class="form-label">What did you accomplish?</label>
+          <textarea id="reflectionAccomplishmentsInput" class="form-textarea" rows="2" maxlength="1000"
+            placeholder="What did you achieve today?"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="reflectionDifficultiesInput" class="form-label">What challenges did you face?</label>
+          <textarea id="reflectionDifficultiesInput" class="form-textarea" rows="2" maxlength="1000"
+            placeholder="What made today difficult?"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label for="reflectionLessonsInput" class="form-label">What did you learn?</label>
+          <textarea id="reflectionLessonsInput" class="form-textarea" rows="2" maxlength="1000"
+            placeholder="Write down today's lesson..."></textarea>
+        </div>
+
+        <div class="form-row form-row-2">
+          <div class="form-group">
+            <div class="form-label-row">
+              <label class="form-label">Difficulty Rating <span class="optional">(1–5)</span></label>
+              <button id="clearDifficultyBtn" type="button" class="upload-link" style="padding:0;" hidden>Clear</button>
+            </div>
+            <div class="star-rating-row">
+              <div id="reflectionDifficultyPicker" class="star-picker" role="radiogroup"
+                aria-label="Difficulty rating from 1 very easy to 5 very difficult"></div>
+              <span id="reflectionDifficultyCaption" class="star-rating-caption">Optional</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <div class="form-label-row">
+              <label class="form-label">Mood Rating</label>
+              <button id="clearMoodBtn" type="button" class="upload-link" style="padding:0;" hidden>Clear</button>
+            </div>
+            <div id="reflectionMoodPicker" class="mood-picker" role="radiogroup" aria-label="Mood rating"></div>
+          </div>
+        </div>
+
+        <span id="reflectionFormError" class="field-error" role="alert"></span>
+
+        <div class="modal-footer modal-footer-split">
+          <button id="deleteReflectionModalBtn" type="button" class="btn btn-danger-soft btn-sm" hidden>Delete
+            Reflection</button>
+          <div class="modal-footer-right">
+            <button id="cancelReflectionBtn" type="button" class="btn btn-secondary">Cancel</button>
+            <button id="saveReflectionBtn" type="submit" class="btn btn-primary">Save Reflection</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal -->
+  <div id="confirmModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="confirmTitle" hidden>
+    <div class="modal-card modal-card-sm">
+      <div class="modal-header">
+        <h2 id="confirmTitle" class="modal-title">Delete Challenge</h2>
+        <button id="closeConfirmBtn" class="icon-btn" type="button" aria-label="Close confirmation dialog">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+            stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <p id="confirmMessage" class="confirm-message"></p>
+      <div class="modal-footer">
+        <button id="cancelConfirmBtn" type="button" class="btn btn-secondary">Cancel</button>
+        <button id="confirmActionBtn" type="button" class="btn btn-danger">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="script.js"></script>
+</body>
+
+</html>

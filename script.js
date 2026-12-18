@@ -335,7 +335,6 @@
     // Main App Chrome
     sidebar: document.getElementById("sidebar"),
     sidebarBackdrop: document.getElementById("sidebarBackdrop"),
-    openSidebarBtn: document.getElementById("openSidebarBtn"),
     closeSidebarBtn: document.getElementById("closeSidebarBtn"),
     navItems: document.querySelectorAll(".nav-item"),
     navActiveBadge: document.getElementById("navActiveBadge"),
@@ -2418,11 +2417,6 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function openMobileSidebar() {
-    dom.sidebar.classList.add("open");
-    dom.sidebarBackdrop.classList.add("open");
-  }
-
   function closeMobileSidebar() {
     dom.sidebar.classList.remove("open");
     dom.sidebarBackdrop.classList.remove("open");
@@ -4417,7 +4411,6 @@
     });
 
     // Mobile Drawer
-    dom.openSidebarBtn.addEventListener("click", openMobileSidebar);
     dom.closeSidebarBtn.addEventListener("click", closeMobileSidebar);
     dom.sidebarBackdrop.addEventListener("click", closeMobileSidebar);
 
